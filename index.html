@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechLink Accessories Sdn. Bhd. — Digital Supply Chain Simulator (UCCT2153)</title>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp numbers and formulas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (xlsx) CDN for Excel import/export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-surface: #FEFEFE;
+      --bg-canvas: #E7E9F0;
+      --navy-deep: #051747;
+      --navy-slate: #535F80;
+      --navy-royal: #081F62;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #E7E9F0;
+      color: #051747;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars matching palette */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E7E9F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #535F80;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #081F62;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#081F62]/15 selection:text-[#051747]">
+
+  <!-- Top Executive Header -->
+  <header class="bg-[#051747] text-[#FEFEFE] border-b border-[#081F62] sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#081F62] border border-[#535F80]/50 flex items-center justify-center text-[#FEFEFE] shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-[#FEFEFE] tracking-tight">TechLink Accessories Sdn. Bhd.</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#081F62] text-[#FEFEFE] border border-[#535F80]/60">
+              Shah Alam Warehouse
+            </span>
+          </div>
+          <p class="text-xs text-[#E7E9F0]/85">Digital Supply Chain Inventory &amp; Replenishment Simulator &bull; UCCT2153 Assignment 1</p>
+        </div>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#FEFEFE] border border-[#535F80]/40 text-[#051747]/90 hover:bg-[#E7E9F0]/60 transition shadow-2xs">
+          <svg class="w-3.5 h-3.5 text-[#E7E9F0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Load Excel (.xlsx)</span>
+          <input type="file" id="excelUploadInput" accept=".xlsx,.xls" class="hidden" />
+        </label>
+
+        <button id="exportResultsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#FEFEFE] border border-[#535F80]/40 text-[#051747]/90 hover:bg-[#E7E9F0]/60 transition shadow-2xs">
+          <svg class="w-3.5 h-3.5 text-[#E7E9F0]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export Report (.xlsx)</span>
+        </button>
+
+        <button id="resetAllBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#FEFEFE] text-[#051747] hover:bg-[#E7E9F0] transition shadow-2xs">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset Baseline</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification / Toast Banner -->
+  <div id="toastBanner" class="hidden max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4">
+    <div id="toastContent" class="rounded-xl p-3.5 text-xs font-medium flex items-center justify-between border shadow-sm"></div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Section 1: Executive Warehouse KPIs (Across All 5 Products) -->
+    <section aria-label="Warehouse Key Performance Indicators">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1 -->
+        <div class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 p-5 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#535F80]">Total Units Sold (12 Wks)</span>
+            <span class="p-2 rounded-lg bg-[#E7E9F0] text-[#081F62]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <p id="kpiTotalUnits" class="text-2xl font-extrabold text-[#051747] tabular-nums">0</p>
+            <span class="text-xs text-[#535F80]">units across 5 SKUs</span>
+          </div>
+          <p class="mt-1 text-xs text-[#535F80]/80">60 weekly observations (Weeks 1–12)</p>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 p-5 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#535F80]">Total Sales Revenue</span>
+            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <p id="kpiTotalRevenue" class="text-2xl font-extrabold text-[#051747] tabular-nums">MYR 0.00</p>
+          </div>
+          <p class="mt-1 text-xs text-[#535F80]/80">Includes 10% promo discount in Wk 4 &amp; 9</p>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 p-5 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#535F80]">On-Hand Inventory Value</span>
+            <span class="p-2 rounded-lg bg-[#E7E9F0] text-[#081F62]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <p id="kpiInventoryValue" class="text-2xl font-extrabold text-[#051747] tabular-nums">MYR 0.00</p>
+          </div>
+          <p class="mt-1 text-xs text-[#535F80]/80">Valued at selected supplier unit cost</p>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 p-5 shadow-2xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#535F80]">Products at / Below ROP</span>
+            <span class="p-2 rounded-lg bg-amber-50 text-amber-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <p id="kpiBelowRop" class="text-2xl font-extrabold text-[#051747] tabular-nums">0 / 5</p>
+            <span id="kpiBelowRopBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Replenish Triggered</span>
+          </div>
+          <p class="mt-1 text-xs text-[#535F80]/80">Condition: Inventory Position (IP) &le; ROP</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Parameter Workbench & Validation -->
+    <section class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 shadow-2xs overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#535F80]/25 bg-[#E7E9F0]/65 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-[#051747] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#081F62]"></span>
+            1. Interactive SKU &amp; Inventory Control Workbench
+          </h2>
+          <p class="text-xs text-[#535F80]">Select a product, switch suppliers, or edit stock parameters to test real-time replenishment recalculations.</p>
+        </div>
+        <span id="lastUpdatedTag" class="text-xs font-mono text-[#535F80] bg-[#FEFEFE] px-2.5 py-1 rounded-lg border border-[#535F80]/25">
+          Dataset Snapshot: 2026-11-23
+        </span>
+      </div>
+
+      <!-- Validation Error Alert Box (Shown when invalid input is entered) -->
+      <div id="validationErrorBox" class="hidden mx-5 mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs flex items-start gap-2.5">
+        <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <div>
+          <p class="font-bold">Invalid Input Detected — Calculation Guardrail Triggered</p>
+          <p id="validationErrorText" class="mt-0.5"></p>
+        </div>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left 5 Cols: Product & Supplier Selection -->
+        <div class="lg:col-span-5 space-y-4">
+          <div>
+            <label for="productSelect" class="block text-xs font-semibold text-[#051747]/90 mb-1.5">Active Product (SKU)</label>
+            <select id="productSelect" class="w-full rounded-xl border border-[#535F80]/40 bg-[#FEFEFE] px-3.5 py-2.5 text-sm font-semibold text-[#051747] focus:outline-none focus:ring-2 focus:ring-[#081F62] focus:border-[#081F62] transition">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <div>
+            <label for="supplierSelect" class="block text-xs font-semibold text-[#051747]/90 mb-1.5">
+              Selected Supplier for <span id="selectedSkuLabel" class="font-mono text-[#081F62]">P001</span>
+            </label>
+            <select id="supplierSelect" class="w-full rounded-xl border border-[#535F80]/40 bg-[#FEFEFE] px-3.5 py-2.5 text-sm font-medium text-[#051747] focus:outline-none focus:ring-2 focus:ring-[#081F62] focus:border-[#081F62] transition">
+              <!-- Populated dynamically -->
+            </select>
+            <div id="supplierQuickMeta" class="mt-2 flex flex-wrap gap-2 text-xs">
+              <!-- Badges populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Forecasting Parameters -->
+          <div class="p-3.5 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="alphaSlider" class="text-xs font-semibold text-[#051747]/90">SES Smoothing Constant (&alpha;)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="alphaInput" type="number" step="0.05" min="0.01" max="0.99" value="0.30" class="w-20 rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2 py-1 text-xs font-mono font-semibold text-right text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              </div>
+            </div>
+            <input id="alphaSlider" type="range" min="0.05" max="0.95" step="0.05" value="0.30" class="w-full accent-[#081F62] cursor-pointer" />
+            <div class="flex items-center justify-between pt-1 border-t border-[#535F80]/25">
+              <label for="forecastMethodSelect" class="text-xs font-semibold text-[#051747]/90">Week 13 Forecast Method</label>
+              <select id="forecastMethodSelect" class="rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1 text-xs font-semibold text-[#051747] focus:ring-2 focus:ring-[#081F62]">
+                <option value="AUTO">Auto (Lowest Wk 9–12 MAE)</option>
+                <option value="SMA">3-Week Simple Moving Avg</option>
+                <option value="SES">Simple Exponential Smoothing</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 7 Cols: Editable Inventory Parameters -->
+        <div class="lg:col-span-7">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-[#051747]/90">Editable Warehouse Stock &amp; Policy Parameters</span>
+            <button id="resetSkuBtn" type="button" class="text-xs font-medium text-[#081F62] hover:text-[#081F62] underline">
+              Restore SKU Defaults
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/45">
+              <label for="inputCurrentStock" class="block text-[11px] font-semibold uppercase tracking-wide text-[#535F80]">Current Stock</label>
+              <input id="inputCurrentStock" type="number" min="0" step="1" class="mt-1 w-full rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1.5 text-sm font-mono font-bold text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              <span class="text-[11px] text-[#535F80]/80">Physical units on hand</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/45">
+              <label for="inputOnOrder" class="block text-[11px] font-semibold uppercase tracking-wide text-[#535F80]">On-Order Qty</label>
+              <input id="inputOnOrder" type="number" min="0" step="1" class="mt-1 w-full rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1.5 text-sm font-mono font-bold text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              <span class="text-[11px] text-[#535F80]/80">In-transit open POs</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/45">
+              <label for="inputBackorders" class="block text-[11px] font-semibold uppercase tracking-wide text-[#535F80]">Backorders</label>
+              <input id="inputBackorders" type="number" min="0" step="1" class="mt-1 w-full rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1.5 text-sm font-mono font-bold text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              <span class="text-[11px] text-[#535F80]/80">Unfilled customer orders</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/45">
+              <label for="inputSafetyStock" class="block text-[11px] font-semibold uppercase tracking-wide text-[#535F80]">Safety Stock (SS)</label>
+              <input id="inputSafetyStock" type="number" min="0" step="1" class="mt-1 w-full rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1.5 text-sm font-mono font-bold text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              <span class="text-[11px] text-[#535F80]/80">Fixed buffer (units)</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/45">
+              <label for="inputReviewPeriod" class="block text-[11px] font-semibold uppercase tracking-wide text-[#535F80]">Review Period (R)</label>
+              <input id="inputReviewPeriod" type="number" min="1" step="1" class="mt-1 w-full rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1.5 text-sm font-mono font-bold text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              <span class="text-[11px] text-[#535F80]/80">Order cycle (weeks)</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/45">
+              <label for="inputCapacity" class="block text-[11px] font-semibold uppercase tracking-wide text-[#535F80]">Storage Capacity</label>
+              <input id="inputCapacity" type="number" min="1" step="1" class="mt-1 w-full rounded-lg border border-[#535F80]/40 bg-[#FEFEFE] px-2.5 py-1.5 text-sm font-mono font-bold text-[#051747] focus:ring-2 focus:ring-[#081F62]" />
+              <span class="text-[11px] text-[#535F80]/80">Max bin space (units)</span>
+            </div>
+          </div>
+
+          <!-- Quick Boundary Test Presets for Report Evidence -->
+          <div class="mt-3 pt-3 border-t border-[#535F80]/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-[#535F80] font-medium">Quick Test Case Triggers:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="testBoundaryMoqBtn" class="px-2.5 py-1 rounded-lg bg-[#E7E9F0] text-[#081F62] hover:bg-[#E7E9F0] font-medium transition">
+                Test MOQ / Capacity Boundary
+              </button>
+              <button type="button" id="testInvalidInputBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-medium transition">
+                Test Invalid Input (-50)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Demand Forecasting (SMA vs SES) & Inventory Replenishment Engine -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left 7 Cols: Demand Forecasting Module -->
+      <section class="lg:col-span-7 bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 shadow-2xs flex flex-col">
+        <div class="px-5 py-4 border-b border-[#535F80]/25 bg-[#E7E9F0]/65 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[#051747] flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#081F62]"></span>
+              2. Demand Forecasting &amp; Error Evaluation (Weeks 9–12 MAE)
+            </h2>
+            <p class="text-xs text-[#535F80]">One-step-ahead forecasting using strictly prior actuals. SES initialized with <span class="font-mono font-semibold text-[#051747]/90">F<sub>1</sub> = A<sub>1</sub></span>.</p>
+          </div>
+        </div>
+
+        <div class="p-5 space-y-4 flex-1 flex flex-col">
+          <!-- Forecast Comparison Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div id="cardSma" class="p-3.5 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/55 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#051747]/90">3-Week SMA</span>
+                <span id="badgeSmaWinner" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Lowest MAE</span>
+              </div>
+              <p class="mt-2 text-lg font-extrabold text-[#051747] tabular-nums"><span id="valSmaMae">0.00</span> <span class="text-xs font-normal text-[#535F80]">MAE</span></p>
+              <p class="mt-1 text-xs text-[#535F80]">Wk 13 Forecast: <span id="valSmaW13" class="font-mono font-bold text-[#051747]">0.00</span> units</p>
+            </div>
+
+            <div id="cardSes" class="p-3.5 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/55 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#051747]/90">SES (&alpha; = <span id="labelAlphaCard">0.30</span>)</span>
+                <span id="badgeSesWinner" class="hidden text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Lowest MAE</span>
+              </div>
+              <p class="mt-2 text-lg font-extrabold text-[#051747] tabular-nums"><span id="valSesMae">0.00</span> <span class="text-xs font-normal text-[#535F80]">MAE</span></p>
+              <p class="mt-1 text-xs text-[#535F80]">Wk 13 Forecast: <span id="valSesW13" class="font-mono font-bold text-[#051747]">0.00</span> units</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl border-2 border-[#081F62]/30 bg-[#E7E9F0]/75">
+              <span class="text-xs font-bold text-[#051747]">Selected Demand (d)</span>
+              <p class="mt-2 text-xl font-extrabold text-[#081F62] tabular-nums"><span id="valSelectedDemand">0.00</span> <span class="text-xs font-medium">units/wk</span></p>
+              <p id="valSelectedMethodNote" class="mt-1 text-[11px] font-medium text-[#081F62]">Method: SES (Lower MAE)</p>
+            </div>
+          </div>
+
+          <!-- Justification Banner -->
+          <div id="forecastJustificationBox" class="p-3 rounded-xl bg-[#E7E9F0]/80 border border-[#081F62]/25 text-xs text-[#051747] leading-relaxed">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Chart Container -->
+          <div class="relative h-64 w-full">
+            <canvas id="forecastChart"></canvas>
+          </div>
+
+          <!-- Collapsible / Scrollable Week-by-Week Forecast Table -->
+          <div class="overflow-x-auto border border-[#535F80]/25 rounded-xl">
+            <table class="min-w-full divide-y divide-[#535F80]/20 text-xs tabular-nums">
+              <thead class="bg-[#E7E9F0]/60 text-[#535F80] font-semibold">
+                <tr>
+                  <th class="px-3 py-2 text-left">Week</th>
+                  <th class="px-3 py-2 text-center">Promo</th>
+                  <th class="px-3 py-2 text-right">Actual (A<sub>t</sub>)</th>
+                  <th class="px-3 py-2 text-right">3-Wk SMA</th>
+                  <th class="px-3 py-2 text-right">SES (F<sub>t</sub>)</th>
+                  <th class="px-3 py-2 text-right">SMA |Err|</th>
+                  <th class="px-3 py-2 text-right">SES |Err|</th>
+                </tr>
+              </thead>
+              <tbody id="forecastTableBody" class="divide-y divide-[#535F80]/15 bg-[#FEFEFE]">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 5 Cols: Inventory Replenishment Engine -->
+      <section class="lg:col-span-5 bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 shadow-2xs flex flex-col">
+        <div class="px-5 py-4 border-b border-[#535F80]/25 bg-[#E7E9F0]/65">
+          <h2 class="text-sm font-bold text-[#051747] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            3. Inventory Replenishment Engine
+          </h2>
+          <p class="text-xs text-[#535F80]">Periodic review base-stock policy with MOQ &amp; capacity checks.</p>
+        </div>
+
+        <div class="p-5 space-y-4 flex-1 flex flex-col justify-between">
+          <!-- Step-by-Step Formula Cards -->
+          <div class="space-y-3">
+            <!-- IP -->
+            <div class="p-3.5 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#051747]">Inventory Position (IP)</span>
+                <span id="calcIpResult" class="text-base font-extrabold font-mono text-[#051747]">0 units</span>
+              </div>
+              <p class="mt-1 text-[11px] font-mono text-[#535F80]">IP = Current Stock + On-Order &minus; Backorders</p>
+              <p id="calcIpSub" class="mt-0.5 text-xs font-mono text-[#081F62]">= 180 + 100 &minus; 0 = 280 units</p>
+            </div>
+
+            <!-- ROP -->
+            <div class="p-3.5 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#051747]">Reorder Point (ROP)</span>
+                <span id="calcRopResult" class="text-base font-extrabold font-mono text-[#051747]">0 units</span>
+              </div>
+              <p class="mt-1 text-[11px] font-mono text-[#535F80]">ROP = (d &times; L) + SS</p>
+              <p id="calcRopSub" class="mt-0.5 text-xs font-mono text-[#081F62]">= (154.17 &times; 1) + 90 = 244.17 units</p>
+            </div>
+
+            <!-- Target Stock -->
+            <div class="p-3.5 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-[#051747]">Target Stock Level</span>
+                <span id="calcTargetResult" class="text-base font-extrabold font-mono text-[#051747]">0 units</span>
+              </div>
+              <p class="mt-1 text-[11px] font-mono text-[#535F80]">Target = d &times; (L + R) + SS</p>
+              <p id="calcTargetSub" class="mt-0.5 text-xs font-mono text-[#081F62]">= 154.17 &times; (1 + 2) + 90 = 552.51 units</p>
+            </div>
+
+            <!-- Recommended Order Quantity -->
+            <div id="orderDecisionCard" class="p-4 rounded-xl border-2 border-emerald-300 bg-emerald-50/70">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-900">Recommended Order Qty</span>
+                <span id="orderTriggerBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-200 text-emerald-900">
+                  IP &gt; ROP (No Order)
+                </span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <p id="calcOrderResult" class="text-2xl font-extrabold font-mono text-emerald-950">0 units</p>
+                <p id="calcOrderCost" class="text-sm font-bold font-mono text-emerald-800">Est. Cost: MYR 0.00</p>
+              </div>
+              <p id="calcOrderSub" class="mt-1.5 text-xs font-mono text-emerald-900">
+                Raw Need: ceil(max(0, Target &minus; IP)) = 0 | Supplier MOQ: 150
+              </p>
+            </div>
+
+            <!-- Storage Capacity Check Banner -->
+            <div id="capacityWarningCard" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1">
+              <div class="flex items-center gap-1.5 font-bold text-rose-800">
+                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>Storage Capacity Overflow Alert!</span>
+              </div>
+              <p id="capacityWarningText" class="leading-relaxed"></p>
+            </div>
+
+            <div id="capacityOkCard" class="p-3 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25 text-xs text-[#535F80] flex items-center justify-between">
+              <span>Warehouse Capacity Utilization (Projected):</span>
+              <span id="capacityUtilText" class="font-mono font-bold text-[#051747]">280 / 800 units (35.0%)</span>
+            </div>
+          </div>
+
+          <!-- Mandatory Pipeline / Stockout Risk Analytical Note -->
+          <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-1">
+            <p class="font-bold text-amber-900 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Pipeline Stock &amp; Stockout Risk Interpretation</span>
+            </p>
+            <p id="pipelineRiskNote" class="leading-relaxed text-amber-900/90">
+              <!-- Populated dynamically -->
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Section 4: Supplier Comparison & Multi-Criteria Decision Analysis (MCDA) -->
+    <section class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 shadow-2xs overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#535F80]/25 bg-[#E7E9F0]/65 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#051747] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#535F80]"></span>
+            4. Supplier Evaluation &amp; Multi-Criteria Decision Analysis (MCDA)
+          </h2>
+          <p class="text-xs text-[#535F80]">Compare eligible suppliers for <span id="supplierSectionSku" class="font-semibold text-[#051747]">P001</span> using normalized cost, lead time, and reliability scores.</p>
+        </div>
+
+        <!-- Adjustable MCDA Weights -->
+        <div class="flex flex-wrap items-center gap-3 bg-[#FEFEFE] px-3.5 py-2 rounded-xl border border-[#535F80]/25 text-xs">
+          <span class="font-semibold text-[#051747]/90">Weights:</span>
+          <label class="flex items-center gap-1">
+            <span class="text-[#535F80]">Cost</span>
+            <input id="weightCost" type="number" min="0" max="100" value="40" class="w-14 rounded border border-[#535F80]/40 px-1.5 py-0.5 font-mono font-semibold text-right" />%
+          </label>
+          <label class="flex items-center gap-1">
+            <span class="text-[#535F80]">Lead Time</span>
+            <input id="weightLead" type="number" min="0" max="100" value="30" class="w-14 rounded border border-[#535F80]/40 px-1.5 py-0.5 font-mono font-semibold text-right" />%
+          </label>
+          <label class="flex items-center gap-1">
+            <span class="text-[#535F80]">Reliability</span>
+            <input id="weightRel" type="number" min="0" max="100" value="30" class="w-14 rounded border border-[#535F80]/40 px-1.5 py-0.5 font-mono font-semibold text-right" />%
+          </label>
+          <span id="weightSumBadge" class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Sum: 100%</span>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="overflow-x-auto border border-[#535F80]/25 rounded-xl">
+          <table class="min-w-full divide-y divide-[#535F80]/20 text-xs tabular-nums">
+            <thead class="bg-[#E7E9F0]/60 text-[#535F80] font-semibold">
+              <tr>
+                <th class="px-4 py-2.5 text-left">Supplier ID &amp; Name</th>
+                <th class="px-4 py-2.5 text-right">Unit Cost (MYR)</th>
+                <th class="px-4 py-2.5 text-right">Lead Time (Wks)</th>
+                <th class="px-4 py-2.5 text-right">Reliability</th>
+                <th class="px-4 py-2.5 text-right">MOQ</th>
+                <th class="px-4 py-2.5 text-right">Norm. Cost / LT / Rel</th>
+                <th class="px-4 py-2.5 text-right">Weighted Score</th>
+                <th class="px-4 py-2.5 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="supplierComparisonBody" class="divide-y divide-[#535F80]/15 bg-[#FEFEFE]">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25">
+            <p class="font-bold text-[#051747]">Normalization &amp; Scoring Formula</p>
+            <p class="mt-1 text-[#535F80] leading-relaxed">
+              For cost and lead time (lower is better): <span class="font-mono text-[#051747]">Score = (Min / Actual) &times; 100</span>. For reliability (higher is better): <span class="font-mono text-[#051747]">Score = (Actual / Max) &times; 100</span>. Weighted Score = <span class="font-mono text-[#051747]">&Sigma;(w<sub>i</sub> &times; Score<sub>i</sub>)</span>.
+            </p>
+          </div>
+          <div id="supplierTradeoffBox" class="p-3.5 rounded-xl bg-[#E7E9F0]/75 border border-[#535F80]/35 text-[#051747]">
+            <!-- Populated dynamically with specific trade-off analysis -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Disruption Scenario Simulator & All-5-Products Comparison -->
+    <section class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 shadow-2xs overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#535F80]/25 bg-[#E7E9F0]/65 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-bold text-[#051747] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+            5. Supply Chain Disruption Scenario Simulator (All 5 Products)
+          </h2>
+          <p class="text-xs text-[#535F80]">Test disruption impacts against the fixed baseline (Safety Stock <span class="font-mono font-semibold">SS</span> held constant as required).</p>
+        </div>
+
+        <!-- Scenario Preset Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-scenario="BASELINE" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-[#051747] text-[#FEFEFE] border-[#051747]">
+            Baseline (0% / +0 Wks)
+          </button>
+          <button type="button" data-scenario="DEMAND_SURGE" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-[#FEFEFE] text-[#051747]/90 border-[#535F80]/40 hover:bg-[#E7E9F0]/60">
+            Scenario 1: +30% Demand Surge
+          </button>
+          <button type="button" data-scenario="LEAD_TIME" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-[#FEFEFE] text-[#051747]/90 border-[#535F80]/40 hover:bg-[#E7E9F0]/60">
+            Scenario 2: +2 Wks Lead Time
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Adjustable Scenario Sliders -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-[#E7E9F0]/60 border border-[#535F80]/25">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="scenarioDemandSlider" class="font-semibold text-[#051747]/90">Demand Shock Adjustment (%)</label>
+              <span id="scenarioDemandLabel" class="font-mono font-bold text-[#081F62] bg-[#E7E9F0] px-2 py-0.5 rounded">+0%</span>
+            </div>
+            <input id="scenarioDemandSlider" type="range" min="-30" max="100" step="5" value="0" class="w-full accent-[#081F62] cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-[#535F80]/80 mt-1">
+              <span>-30%</span>
+              <span>0% (Baseline)</span>
+              <span>+30% (Scenario 1)</span>
+              <span>+100%</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="scenarioLeadSlider" class="font-semibold text-[#051747]/90">Supplier Lead-Time Disruption (+Weeks)</label>
+              <span id="scenarioLeadLabel" class="font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">+0 Weeks</span>
+            </div>
+            <input id="scenarioLeadSlider" type="range" min="0" max="6" step="1" value="0" class="w-full accent-amber-600 cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-[#535F80]/80 mt-1">
+              <span>+0 Wks (Baseline)</span>
+              <span>+2 Wks (Scenario 2)</span>
+              <span>+4 Wks</span>
+              <span>+6 Wks</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Complete 5-Product Baseline vs. Scenario Comparison Table -->
+        <div class="overflow-x-auto border border-[#535F80]/25 rounded-xl">
+          <table class="min-w-full divide-y divide-[#535F80]/20 text-xs tabular-nums">
+            <thead class="bg-[#E7E9F0]/60 text-[#535F80] font-semibold">
+              <tr>
+                <th class="px-3 py-2.5 text-left">SKU &amp; Product</th>
+                <th class="px-3 py-2.5 text-left">Active Supplier</th>
+                <th class="px-3 py-2.5 text-right">Demand d<br><span class="font-normal text-[10px] text-[#535F80]/80">Base &rarr; Scen</span></th>
+                <th class="px-3 py-2.5 text-right">Lead Time L<br><span class="font-normal text-[10px] text-[#535F80]/80">Base &rarr; Scen</span></th>
+                <th class="px-3 py-2.5 text-right">ROP<br><span class="font-normal text-[10px] text-[#535F80]/80">Base &rarr; Scen</span></th>
+                <th class="px-3 py-2.5 text-right">Order Qty<br><span class="font-normal text-[10px] text-[#535F80]/80">Base &rarr; Scen</span></th>
+                <th class="px-3 py-2.5 text-right">Est. Purchase Cost (MYR)<br><span class="font-normal text-[10px] text-[#535F80]/80">Base &rarr; Scen (&Delta;)</span></th>
+                <th class="px-3 py-2.5 text-center">Status / Flag</th>
+              </tr>
+            </thead>
+            <tbody id="scenarioTableBody" class="divide-y divide-[#535F80]/15 bg-[#FEFEFE]">
+              <!-- Populated dynamically -->
+            </tbody>
+            <tfoot id="scenarioTableFoot" class="bg-[#E7E9F0]/60 font-bold text-[#051747] border-t-2 border-[#535F80]/40">
+              <!-- Summary totals populated dynamically -->
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Bottom Grid: Cost Impact Chart + Dynamic Strategic Recommendations -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+          <div class="lg:col-span-6 p-4 rounded-xl border border-[#535F80]/25 bg-[#FEFEFE]">
+            <h3 class="text-xs font-bold text-[#051747] mb-3">Estimated Purchase Cost Impact: Baseline vs. Active Scenario (MYR)</h3>
+            <div class="relative h-60 w-full">
+              <canvas id="scenarioChart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 p-4 rounded-xl border border-[#081F62]/30 bg-[#E7E9F0]/55 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#051747]">Automated Decision Recommendations</h3>
+                <span id="activeScenarioTag" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E7E9F0] text-[#081F62]">Baseline Mode</span>
+              </div>
+              <div id="scenarioRecommendationsList" class="mt-3 space-y-2.5 text-xs text-[#051747] leading-relaxed">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+            <div class="pt-2 border-t border-[#535F80]/30 text-[11px] text-[#051747]">
+              <strong>Note on Unchanged Values:</strong> Products whose Inventory Position (<span class="font-mono">IP</span>) remains strictly above the recalculated Reorder Point (<span class="font-mono">ROP</span>) continue to show <span class="font-mono">0 units</span> order quantity until stock depletes to the new threshold.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Underlying Synthetic Dataset Explorer -->
+    <section class="bg-[#FEFEFE] rounded-2xl border border-[#535F80]/25 shadow-2xs overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#535F80]/25 bg-[#E7E9F0]/65 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#051747] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#051747]"></span>
+            6. Underlying Synthetic Dataset Explorer (Shah Alam Warehouse)
+          </h2>
+          <p class="text-xs text-[#535F80]">Inspect the integrated Sales (60 rows), Inventory (5 rows), and Supplier (8 rows) tables powering this simulation.</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-[#E7E9F0] p-1 rounded-xl">
+          <button type="button" data-tab="SALES" class="data-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FEFEFE] text-[#051747] shadow-2xs transition">
+            Sales Data (60)
+          </button>
+          <button type="button" data-tab="INVENTORY" class="data-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[#535F80] hover:text-[#051747] transition">
+            Inventory Data (5)
+          </button>
+          <button type="button" data-tab="SUPPLIERS" class="data-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[#535F80] hover:text-[#051747] transition">
+            Supplier Data (8)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4">
+        <div class="max-h-80 overflow-auto border border-[#535F80]/25 rounded-xl">
+          <table class="min-w-full divide-y divide-[#535F80]/20 text-xs tabular-nums">
+            <thead id="rawTableHead" class="bg-[#E7E9F0]/60 text-[#535F80] font-semibold sticky top-0">
+              <!-- Populated dynamically -->
+            </thead>
+            <tbody id="rawTableBody" class="divide-y divide-[#535F80]/15 bg-[#FEFEFE]">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-[#051747] text-[#E7E9F0] border-t border-[#081F62] py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#E7E9F0]/85">
+      <p>TechLink Accessories Sdn. Bhd. &bull; Digital Supply Chain Inventory &amp; Replenishment Simulator</p>
+      <p>UTAR FICT &bull; UCCT2153 Digital Supply Chain Management (Synthetic Dataset &amp; Analytical Prototype)</p>
+    </div>
+  </footer>
+
+  <!-- Simulation Engine Script -->
+  <script>
+    /*************************************************************************
+     * 1. EMBEDDED SYNTHETIC DATASET (EXACT MATCH TO EXCEL WORKBOOK)
+     *************************************************************************/
+    const DEFAULT_SALES_DATA = [
+      {"Week":1,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":145,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":2,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":126,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":3,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":136,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":4,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":198,"Selling Price (MYR)":26.1,"Promotion Flag":"Yes"},
+      {"Week":5,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":157,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":6,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":157,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":7,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":167,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":8,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":139,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":9,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":223,"Selling Price (MYR)":26.1,"Promotion Flag":"Yes"},
+      {"Week":10,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":141,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":11,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":150,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":12,"Product ID":"P001","Product Name":"USB-C Fast Charging Cable (2m)","Category":"Cables & Adapters","Units Sold":163,"Selling Price (MYR)":29.0,"Promotion Flag":"No"},
+      {"Week":1,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":75,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":2,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":80,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":3,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":91,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":4,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":130,"Selling Price (MYR)":58.5,"Promotion Flag":"Yes"},
+      {"Week":5,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":84,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":6,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":93,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":7,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":100,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":8,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":83,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":9,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":148,"Selling Price (MYR)":58.5,"Promotion Flag":"Yes"},
+      {"Week":10,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":101,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":11,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":94,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":12,"Product ID":"P002","Product Name":"Ergonomic Wireless Mouse","Category":"Peripherals","Units Sold":91,"Selling Price (MYR)":65.0,"Promotion Flag":"No"},
+      {"Week":1,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":44,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":2,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":39,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":3,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":37,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":4,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":55,"Selling Price (MYR)":170.1,"Promotion Flag":"Yes"},
+      {"Week":5,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":46,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":6,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":44,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":7,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":47,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":8,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":47,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":9,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":66,"Selling Price (MYR)":170.1,"Promotion Flag":"Yes"},
+      {"Week":10,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":51,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":11,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":45,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":12,"Product ID":"P003","Product Name":"Compact Mechanical Keyboard","Category":"Peripherals","Units Sold":47,"Selling Price (MYR)":189.0,"Promotion Flag":"No"},
+      {"Week":1,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":59,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":2,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":57,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":3,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":62,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":4,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":85,"Selling Price (MYR)":71.1,"Promotion Flag":"Yes"},
+      {"Week":5,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":61,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":6,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":53,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":7,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":56,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":8,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":58,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":9,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":80,"Selling Price (MYR)":71.1,"Promotion Flag":"Yes"},
+      {"Week":10,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":58,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":11,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":57,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":12,"Product ID":"P004","Product Name":"Aluminum Foldable Laptop Stand","Category":"Workspace Accessories","Units Sold":61,"Selling Price (MYR)":79.0,"Promotion Flag":"No"},
+      {"Week":1,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":67,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":2,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":64,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":3,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":65,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":4,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":92,"Selling Price (MYR)":103.5,"Promotion Flag":"Yes"},
+      {"Week":5,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":65,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":6,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":77,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":7,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":73,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":8,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":74,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":9,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":97,"Selling Price (MYR)":103.5,"Promotion Flag":"Yes"},
+      {"Week":10,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":78,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":11,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":69,"Selling Price (MYR)":115.0,"Promotion Flag":"No"},
+      {"Week":12,"Product ID":"P005","Product Name":"7-in-1 Multiport USB-C Hub","Category":"Cables & Adapters","Units Sold":74,"Selling Price (MYR)":115.0,"Promotion Flag":"No"}
+    ];
+
+    const DEFAULT_INVENTORY_DATA = [
+      {"Product ID":"P001","Warehouse":"Shah Alam","Current Stock":180,"On-order Quantity":100,"Backorders":0,"Safety Stock":90,"Review Period in Weeks":2,"Storage Capacity in Units":800,"Last Updated Date":"2026-11-23"},
+      {"Product ID":"P002","Warehouse":"Shah Alam","Current Stock":95,"On-order Quantity":0,"Backorders":10,"Safety Stock":60,"Review Period in Weeks":2,"Storage Capacity in Units":450,"Last Updated Date":"2026-11-23"},
+      {"Product ID":"P003","Warehouse":"Shah Alam","Current Stock":110,"On-order Quantity":0,"Backorders":0,"Safety Stock":30,"Review Period in Weeks":3,"Storage Capacity in Units":250,"Last Updated Date":"2026-11-23"},
+      {"Product ID":"P004","Warehouse":"Shah Alam","Current Stock":60,"On-order Quantity":40,"Backorders":0,"Safety Stock":40,"Review Period in Weeks":2,"Storage Capacity in Units":300,"Last Updated Date":"2026-11-23"},
+      {"Product ID":"P005","Warehouse":"Shah Alam","Current Stock":75,"On-order Quantity":0,"Backorders":5,"Safety Stock":50,"Review Period in Weeks":2,"Storage Capacity in Units":350,"Last Updated Date":"2026-11-23"}
+    ];
+
+    const DEFAULT_SUPPLIER_DATA = [
+      {"Supplier ID":"S001","Supplier Name":"Klang Valley Tech Dist. Sdn Bhd","Product ID":"P001","Unit Cost (MYR)":12.5,"Minimum Order Quantity":150,"Lead Time in Weeks":1,"Reliability Percentage":96.5},
+      {"Supplier ID":"S004","Supplier Name":"Shenzhen Direct Electronics Ltd","Product ID":"P001","Unit Cost (MYR)":9.8,"Minimum Order Quantity":400,"Lead Time in Weeks":3,"Reliability Percentage":88.0},
+      {"Supplier ID":"S001","Supplier Name":"Klang Valley Tech Dist. Sdn Bhd","Product ID":"P002","Unit Cost (MYR)":34.0,"Minimum Order Quantity":80,"Lead Time in Weeks":1,"Reliability Percentage":96.5},
+      {"Supplier ID":"S002","Supplier Name":"Penang Smart Peripherals Supply","Product ID":"P002","Unit Cost (MYR)":30.5,"Minimum Order Quantity":120,"Lead Time in Weeks":2,"Reliability Percentage":92.0},
+      {"Supplier ID":"S002","Supplier Name":"Penang Smart Peripherals Supply","Product ID":"P003","Unit Cost (MYR)":105.0,"Minimum Order Quantity":40,"Lead Time in Weeks":2,"Reliability Percentage":92.0},
+      {"Supplier ID":"S003","Supplier Name":"Selangor Ergo & Office Solutions","Product ID":"P004","Unit Cost (MYR)":42.0,"Minimum Order Quantity":50,"Lead Time in Weeks":1,"Reliability Percentage":95.0},
+      {"Supplier ID":"S004","Supplier Name":"Shenzhen Direct Electronics Ltd","Product ID":"P005","Unit Cost (MYR)":58.0,"Minimum Order Quantity":100,"Lead Time in Weeks":3,"Reliability Percentage":88.0},
+      {"Supplier ID":"S003","Supplier Name":"Selangor Ergo & Office Solutions","Product ID":"P005","Unit Cost (MYR)":64.0,"Minimum Order Quantity":60,"Lead Time in Weeks":1,"Reliability Percentage":95.0}
+    ];
+
+    /*************************************************************************
+     * 2. APPLICATION STATE
+     *************************************************************************/
+    let state = {
+      salesData: structuredClone(DEFAULT_SALES_DATA),
+      inventoryData: structuredClone(DEFAULT_INVENTORY_DATA),
+      supplierData: structuredClone(DEFAULT_SUPPLIER_DATA),
+      selectedProductId: "P001",
+      // Map of Product ID -> Selected Supplier ID (defaults to first listed eligible supplier)
+      selectedSuppliers: {},
+      alpha: 0.30,
+      forecastMethod: "AUTO", // AUTO | SMA | SES
+      weights: { cost: 40, lead: 30, rel: 30 },
+      scenarioMode: "BASELINE", // BASELINE | DEMAND_SURGE | LEAD_TIME
+      demandDeltaPct: 0,
+      leadDeltaWeeks: 0,
+      activeRawTab: "SALES",
+      validationError: null
+    };
+
+    let forecastChartInstance = null;
+    let scenarioChartInstance = null;
+
+    function initDefaultSelectedSuppliers() {
+      const productIds = [...new Set(state.inventoryData.map(i => i["Product ID"]))];
+      productIds.forEach(pid => {
+        const eligible = state.supplierData.filter(s => s["Product ID"] === pid);
+        if (eligible.length > 0 && !state.selectedSuppliers[pid]) {
+          state.selectedSuppliers[pid] = eligible[0]["Supplier ID"];
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 3. CORE ANALYTICAL & MATHEMATICAL FUNCTIONS
+     *************************************************************************/
+    function getProductInfo(pid) {
+      const rows = state.salesData.filter(r => r["Product ID"] === pid).sort((a, b) => a.Week - b.Week);
+      return {
+        id: pid,
+        name: rows[0] ? rows[0]["Product Name"] : pid,
+        category: rows[0] ? rows[0]["Category"] : "Accessories",
+        sales: rows
+      };
+    }
+
+    function computeForecastsForProduct(pid, alpha, methodPref) {
+      const { sales } = getProductInfo(pid);
+      const actuals = sales.map(s => Number(s["Units Sold"]));
+      const weeks = sales.map(s => Number(s["Week"]));
+      const promos = sales.map(s => s["Promotion Flag"]);
+
+      // 3-Week SMA: for t >= 3 (index 3 is Week 4), average of t-1, t-2, t-3
+      const sma = actuals.map((_, idx) => {
+        if (idx < 3) return null;
+        return (actuals[idx - 1] + actuals[idx - 2] + actuals[idx - 3]) / 3;
+      });
+      const smaWeek13 = actuals.length >= 3
+        ? (actuals[actuals.length - 1] + actuals[actuals.length - 2] + actuals[actuals.length - 3]) / 3
+        : actuals[actuals.length - 1] || 0;
+
+      // SES: Initialized with F_1 = A_1 (index 0)
+      const ses = [];
+      for (let idx = 0; idx < actuals.length; idx++) {
+        if (idx === 0) {
+          ses.push(actuals[0]);
+        } else {
+          ses.push(alpha * actuals[idx - 1] + (1 - alpha) * ses[idx - 1]);
+        }
+      }
+      const lastIdx = actuals.length - 1;
+      const sesWeek13 = alpha * actuals[lastIdx] + (1 - alpha) * ses[lastIdx];
+
+      // Evaluation Period: Weeks 9-12 (indices 8, 9, 10, 11)
+      let smaErrSum = 0;
+      let sesErrSum = 0;
+      let evalCount = 0;
+      const evalIndices = [8, 9, 10, 11];
+      evalIndices.forEach(i => {
+        if (actuals[i] !== undefined && sma[i] !== null) {
+          smaErrSum += Math.abs(actuals[i] - sma[i]);
+          sesErrSum += Math.abs(actuals[i] - ses[i]);
+          evalCount++;
+        }
+      });
+
+      const smaMae = evalCount > 0 ? smaErrSum / evalCount : 0;
+      const sesMae = evalCount > 0 ? sesErrSum / evalCount : 0;
+
+      const recommendedMethod = sesMae <= smaMae ? "SES" : "SMA";
+      const activeMethod = methodPref === "AUTO" ? recommendedMethod : methodPref;
+      const selectedDemand = activeMethod === "SES" ? sesWeek13 : smaWeek13;
+
+      return {
+        weeks,
+        promos,
+        actuals,
+        sma,
+        ses,
+        smaWeek13,
+        sesWeek13,
+        smaMae,
+        sesMae,
+        recommendedMethod,
+        activeMethod,
+        selectedDemand
+      };
+    }
+
+    function computeReplenishment(invRow, supplierRow, weeklyDemand, demandMultiplier = 1, leadTimeDelta = 0) {
+      const currentStock = Number(invRow["Current Stock"]);
+      const onOrder = Number(invRow["On-order Quantity"]);
+      const backorders = Number(invRow["Backorders"]);
+      const safetyStock = Number(invRow["Safety Stock"]); // Held fixed across scenarios
+      const reviewPeriod = Number(invRow["Review Period in Weeks"]);
+      const capacity = Number(invRow["Storage Capacity in Units"]);
+
+      const unitCost = Number(supplierRow["Unit Cost (MYR)"]);
+      const moq = Number(supplierRow["Minimum Order Quantity"]);
+      const baseLeadTime = Number(supplierRow["Lead Time in Weeks"]);
+
+      const d = weeklyDemand * demandMultiplier;
+      const L = Math.max(0, baseLeadTime + leadTimeDelta);
+      const R = reviewPeriod;
+      const SS = safetyStock;
+
+      // Exact assignment formulas:
+      const ip = currentStock + onOrder - backorders;
+      const rop = d * L + SS;
+      const targetStock = d * (L + R) + SS;
+
+      let rawOrderNeed = 0;
+      let recommendedOrder = 0;
+      const triggerReorder = ip <= rop;
+
+      if (triggerReorder) {
+        rawOrderNeed = Math.ceil(Math.max(0, targetStock - ip));
+        if (rawOrderNeed > 0) {
+          recommendedOrder = Math.max(moq, rawOrderNeed);
+        } else {
+          // Edge case: IP <= ROP but Target Stock <= IP (e.g., if R=0)
+          recommendedOrder = 0;
+        }
+      }
+
+      const estimatedPurchaseCost = recommendedOrder * unitCost;
+      const projectedPeakStock = currentStock + onOrder + recommendedOrder;
+      const exceedsCapacity = projectedPeakStock > capacity;
+
+      return {
+        d,
+        L,
+        R,
+        SS,
+        currentStock,
+        onOrder,
+        backorders,
+        capacity,
+        unitCost,
+        moq,
+        ip,
+        rop,
+        targetStock,
+        rawOrderNeed,
+        recommendedOrder,
+        triggerReorder,
+        estimatedPurchaseCost,
+        projectedPeakStock,
+        exceedsCapacity
+      };
+    }
+
+    function computeSupplierScores(pid) {
+      const eligible = state.supplierData.filter(s => s["Product ID"] === pid);
+      if (eligible.length === 0) return [];
+
+      const minCost = Math.min(...eligible.map(s => Number(s["Unit Cost (MYR)"])));
+      const minLead = Math.min(...eligible.map(s => Number(s["Lead Time in Weeks"])));
+      const maxRel = Math.max(...eligible.map(s => Number(s["Reliability Percentage"])));
+
+      const wSum = (state.weights.cost + state.weights.lead + state.weights.rel) || 100;
+      const wC = state.weights.cost / wSum;
+      const wL = state.weights.lead / wSum;
+      const wR = state.weights.rel / wSum;
+
+      return eligible.map(s => {
+        const cost = Number(s["Unit Cost (MYR)"]);
+        const lead = Number(s["Lead Time in Weeks"]);
+        const rel = Number(s["Reliability Percentage"]);
+
+        const normCost = (minCost / cost) * 100;
+        const normLead = (minLead / lead) * 100;
+        const normRel = (rel / maxRel) * 100;
+        const totalScore = wC * normCost + wL * normLead + wR * normRel;
+
+        return {
+          ...s,
+          normCost,
+          normLead,
+          normRel,
+          totalScore
+        };
+      }).sort((a, b) => b.totalScore - a.totalScore);
+    }
+
+    /*************************************************************************
+     * 4. UI RENDERING FUNCTIONS
+     *************************************************************************/
+    function formatMYR(val) {
+      return "MYR " + Number(val).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(message, type = "info") {
+      const banner = document.getElementById("toastBanner");
+      const content = document.getElementById("toastContent");
+      banner.classList.remove("hidden");
+
+      if (type === "error") {
+        content.className = "rounded-xl p-3.5 text-xs font-medium flex items-center justify-between border shadow-sm bg-rose-50 border-rose-300 text-rose-800";
+      } else if (type === "success") {
+        content.className = "rounded-xl p-3.5 text-xs font-medium flex items-center justify-between border shadow-sm bg-emerald-50 border-emerald-300 text-emerald-800";
+      } else {
+        content.className = "rounded-xl p-3.5 text-xs font-medium flex items-center justify-between border shadow-sm bg-[#E7E9F0] border-indigo-300 text-[#081F62]";
+      }
+
+      content.innerHTML = `
+        <span>${message}</span>
+        <button type="button" onclick="document.getElementById('toastBanner').classList.add('hidden')" class="ml-4 font-bold underline">Dismiss</button>
+      `;
+    }
+
+    function renderKPIs() {
+      const totalUnits = state.salesData.reduce((acc, r) => acc + Number(r["Units Sold"]), 0);
+      const totalRevenue = state.salesData.reduce((acc, r) => acc + (Number(r["Units Sold"]) * Number(r["Selling Price (MYR)"])), 0);
+
+      let totalInvValue = 0;
+      let belowRopCount = 0;
+
+      state.inventoryData.forEach(inv => {
+        const pid = inv["Product ID"];
+        const supId = state.selectedSuppliers[pid];
+        const sup = state.supplierData.find(s => s["Product ID"] === pid && s["Supplier ID"] === supId)
+          || state.supplierData.find(s => s["Product ID"] === pid);
+
+        if (sup) {
+          totalInvValue += Number(inv["Current Stock"]) * Number(sup["Unit Cost (MYR)"]);
+          const fc = computeForecastsForProduct(pid, state.alpha, state.forecastMethod);
+          const rep = computeReplenishment(inv, sup, fc.selectedDemand, 1, 0);
+          if (rep.triggerReorder) belowRopCount++;
+        }
+      });
+
+      document.getElementById("kpiTotalUnits").textContent = totalUnits.toLocaleString();
+      document.getElementById("kpiTotalRevenue").textContent = formatMYR(totalRevenue);
+      document.getElementById("kpiInventoryValue").textContent = formatMYR(totalInvValue);
+      document.getElementById("kpiBelowRop").textContent = `${belowRopCount} / ${state.inventoryData.length}`;
+
+      const badge = document.getElementById("kpiBelowRopBadge");
+      if (belowRopCount > 0) {
+        badge.textContent = `${belowRopCount} Triggered`;
+        badge.className = "text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+      } else {
+        badge.textContent = "All Healthy";
+        badge.className = "text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      }
+    }
+
+    function renderControls() {
+      const prodSelect = document.getElementById("productSelect");
+      const currentVal = state.selectedProductId;
+      prodSelect.innerHTML = state.inventoryData.map(inv => {
+        const info = getProductInfo(inv["Product ID"]);
+        return `<option value="${info.id}" ${info.id === currentVal ? "selected" : ""}>${info.id} — ${info.name}</option>`;
+      }).join("");
+
+      document.getElementById("selectedSkuLabel").textContent = state.selectedProductId;
+      document.getElementById("supplierSectionSku").textContent = state.selectedProductId;
+
+      const eligibleSuppliers = state.supplierData.filter(s => s["Product ID"] === state.selectedProductId);
+      const supSelect = document.getElementById("supplierSelect");
+      const activeSupId = state.selectedSuppliers[state.selectedProductId];
+
+      supSelect.innerHTML = eligibleSuppliers.map(s => {
+        return `<option value="${s["Supplier ID"]}" ${s["Supplier ID"] === activeSupId ? "selected" : ""}>
+          ${s["Supplier ID"]} — ${s["Supplier Name"]} (MYR ${Number(s["Unit Cost (MYR)"]).toFixed(2)} | L=${s["Lead Time in Weeks"]}w)
+        </option>`;
+      }).join("");
+
+      const activeSup = eligibleSuppliers.find(s => s["Supplier ID"] === activeSupId) || eligibleSuppliers[0];
+      const quickMeta = document.getElementById("supplierQuickMeta");
+      if (activeSup) {
+        quickMeta.innerHTML = `
+          <span class="px-2 py-0.5 rounded-md bg-[#E7E9F0] text-[#051747]/90 font-mono">Cost: MYR ${Number(activeSup["Unit Cost (MYR)"]).toFixed(2)}</span>
+          <span class="px-2 py-0.5 rounded-md bg-[#E7E9F0] text-[#051747]/90 font-mono">Lead Time: ${activeSup["Lead Time in Weeks"]} wk(s)</span>
+          <span class="px-2 py-0.5 rounded-md bg-[#E7E9F0] text-[#051747]/90 font-mono">MOQ: ${activeSup["Minimum Order Quantity"]}</span>
+          <span class="px-2 py-0.5 rounded-md bg-[#E7E9F0] text-[#051747]/90 font-mono">Reliability: ${activeSup["Reliability Percentage"]}%</span>
+        `;
+      }
+
+      const inv = state.inventoryData.find(i => i["Product ID"] === state.selectedProductId);
+      if (inv && !state.validationError) {
+        document.getElementById("inputCurrentStock").value = inv["Current Stock"];
+        document.getElementById("inputOnOrder").value = inv["On-order Quantity"];
+        document.getElementById("inputBackorders").value = inv["Backorders"];
+        document.getElementById("inputSafetyStock").value = inv["Safety Stock"];
+        document.getElementById("inputReviewPeriod").value = inv["Review Period in Weeks"];
+        document.getElementById("inputCapacity").value = inv["Storage Capacity in Units"];
+        document.getElementById("lastUpdatedTag").textContent = `Dataset Snapshot: ${inv["Last Updated Date"] || "2026-11-23"}`;
+      }
+
+      document.getElementById("alphaSlider").value = state.alpha;
+      document.getElementById("alphaInput").value = state.alpha.toFixed(2);
+      document.getElementById("forecastMethodSelect").value = state.forecastMethod;
+    }
+
+    function renderForecastModule() {
+      const fc = computeForecastsForProduct(state.selectedProductId, state.alpha, state.forecastMethod);
+
+      document.getElementById("labelAlphaCard").textContent = state.alpha.toFixed(2);
+      document.getElementById("valSmaMae").textContent = fc.smaMae.toFixed(2);
+      document.getElementById("valSmaW13").textContent = fc.smaWeek13.toFixed(2);
+      document.getElementById("valSesMae").textContent = fc.sesMae.toFixed(2);
+      document.getElementById("valSesW13").textContent = fc.sesWeek13.toFixed(2);
+      document.getElementById("valSelectedDemand").textContent = fc.selectedDemand.toFixed(2);
+
+      const methodLabel = fc.activeMethod === "SES"
+        ? `Simple Exponential Smoothing (α=${state.alpha.toFixed(2)})`
+        : "3-Week Simple Moving Average (SMA)";
+      document.getElementById("valSelectedMethodNote").textContent = `Active: ${methodLabel}`;
+
+      // Highlight lowest MAE winner card
+      const cardSma = document.getElementById("cardSma");
+      const cardSes = document.getElementById("cardSes");
+      const badgeSma = document.getElementById("badgeSmaWinner");
+      const badgeSes = document.getElementById("badgeSesWinner");
+
+      if (fc.recommendedMethod === "SES") {
+        cardSes.className = "p-3.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 transition";
+        cardSma.className = "p-3.5 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/55 transition";
+        badgeSes.classList.remove("hidden");
+        badgeSma.classList.add("hidden");
+      } else {
+        cardSma.className = "p-3.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/40 transition";
+        cardSes.className = "p-3.5 rounded-xl border border-[#535F80]/25 bg-[#E7E9F0]/55 transition";
+        badgeSma.classList.remove("hidden");
+        badgeSes.classList.add("hidden");
+      }
+
+      // Justification Text
+      const diffMae = Math.abs(fc.smaMae - fc.sesMae).toFixed(2);
+      document.getElementById("forecastJustificationBox").innerHTML = `
+        <strong>Forecast Selection Justification (${state.selectedProductId}):</strong> Over the common evaluation window (Weeks 9–12),
+        <strong>${fc.recommendedMethod === "SES" ? `SES (α=${state.alpha.toFixed(2)})` : "3-Week SMA"}</strong> achieved a lower Mean Absolute Error
+        (<strong>${Math.min(fc.smaMae, fc.sesMae).toFixed(2)}</strong> vs. <strong>${Math.max(fc.smaMae, fc.sesMae).toFixed(2)}</strong> units, a ${diffMae}-unit improvement)
+        because ${fc.recommendedMethod === "SES"
+          ? "exponential smoothing dampens the single-week Week 9 promotional spike while retaining recent demand momentum without overreacting."
+          : "the 3-week rolling window rapidly adapts to recent level shifts following promotional events."
+        }
+      `;
+
+      // Render Table Rows (Weeks 1-12 + Week 13 Forecast)
+      const tbody = document.getElementById("forecastTableBody");
+      let rowsHtml = "";
+      for (let i = 0; i < fc.weeks.length; i++) {
+        const isEval = fc.weeks[i] >= 9 && fc.weeks[i] <= 12;
+        const smaVal = fc.sma[i] !== null ? fc.sma[i].toFixed(2) : "—";
+        const sesVal = fc.ses[i].toFixed(2);
+        const smaErr = isEval && fc.sma[i] !== null ? Math.abs(fc.actuals[i] - fc.sma[i]).toFixed(2) : "—";
+        const sesErr = isEval ? Math.abs(fc.actuals[i] - fc.ses[i]).toFixed(2) : "—";
+
+        rowsHtml += `
+          <tr class="${isEval ? "bg-amber-50/40" : ""}">
+            <td class="px-3 py-1.5 font-semibold text-[#051747]">
+              Week ${fc.weeks[i]} ${isEval ? '<span class="ml-1 text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.2 rounded">Eval</span>' : ""}
+            </td>
+            <td class="px-3 py-1.5 text-center">
+              ${fc.promos[i] === "Yes"
+                ? '<span class="px-1.5 py-0.5 rounded bg-[#E7E9F0] text-[#081F62] font-semibold text-[10px]">Promo</span>'
+                : '<span class="text-[#535F80]/80">No</span>'}
+            </td>
+            <td class="px-3 py-1.5 text-right font-bold text-[#051747]">${fc.actuals[i]}</td>
+            <td class="px-3 py-1.5 text-right text-[#051747]/90">${smaVal}</td>
+            <td class="px-3 py-1.5 text-right text-[#051747]/90">${sesVal}</td>
+            <td class="px-3 py-1.5 text-right ${isEval ? "font-semibold text-[#051747]" : "text-[#535F80]/80"}">${smaErr}</td>
+            <td class="px-3 py-1.5 text-right ${isEval ? "font-semibold text-[#051747]" : "text-[#535F80]/80"}">${sesErr}</td>
+          </tr>
+        `;
+      }
+      // Week 13 Row
+      rowsHtml += `
+        <tr class="bg-[#E7E9F0]/90 font-bold text-[#051747] border-t-2 border-[#081F62]/30">
+          <td class="px-3 py-2">Week 13 (Forecast)</td>
+          <td class="px-3 py-2 text-center text-[#535F80]">Planned</td>
+          <td class="px-3 py-2 text-right text-[#535F80]/80">Pending</td>
+          <td class="px-3 py-2 text-right">${fc.smaWeek13.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${fc.sesWeek13.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right text-[#535F80]/80">—</td>
+          <td class="px-3 py-2 text-right text-[#535F80]/80">—</td>
+        </tr>
+      `;
+      tbody.innerHTML = rowsHtml;
+
+      // Update Chart.js
+      const ctx = document.getElementById("forecastChart").getContext("2d");
+      const labels = [...fc.weeks.map(w => `Wk ${w}`), "Wk 13"];
+      const actualSeries = [...fc.actuals, null];
+      const smaSeries = [...fc.sma, fc.smaWeek13];
+      const sesSeries = [...fc.ses, fc.sesWeek13];
+
+      if (forecastChartInstance) {
+        forecastChartInstance.destroy();
+      }
+      forecastChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Actual Units Sold",
+              data: actualSeries,
+              borderColor: "#051747",
+              backgroundColor: "#051747",
+              borderWidth: 2.5,
+              pointRadius: 4,
+              tension: 0.15
+            },
+            {
+              label: "3-Week SMA",
+              data: smaSeries,
+              borderColor: "#535F80",
+              backgroundColor: "#535F80",
+              borderDash: [5, 5],
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.15
+            },
+            {
+              label: `SES (α=${state.alpha.toFixed(2)})`,
+              data: sesSeries,
+              borderColor: "#081F62",
+              backgroundColor: "#081F62",
+              borderWidth: 2,
+              pointRadius: 3,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11, family: "Inter" } } }
+          },
+          scales: {
+            y: { beginAtZero: false, grid: { color: "#E7E9F0" }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderReplenishmentModule() {
+      const inv = state.inventoryData.find(i => i["Product ID"] === state.selectedProductId);
+      const supId = state.selectedSuppliers[state.selectedProductId];
+      const sup = state.supplierData.find(s => s["Product ID"] === state.selectedProductId && s["Supplier ID"] === supId)
+        || state.supplierData.find(s => s["Product ID"] === state.selectedProductId);
+      const fc = computeForecastsForProduct(state.selectedProductId, state.alpha, state.forecastMethod);
+
+      const rep = computeReplenishment(inv, sup, fc.selectedDemand, 1, 0);
+
+      document.getElementById("calcIpResult").textContent = `${rep.ip} units`;
+      document.getElementById("calcIpSub").textContent = `= ${rep.currentStock} + ${rep.onOrder} − ${rep.backorders} = ${rep.ip} units`;
+
+      document.getElementById("calcRopResult").textContent = `${rep.rop.toFixed(2)} units`;
+      document.getElementById("calcRopSub").textContent = `= (${rep.d.toFixed(2)} × ${rep.L}) + ${rep.SS} = ${rep.rop.toFixed(2)} units`;
+
+      document.getElementById("calcTargetResult").textContent = `${rep.targetStock.toFixed(2)} units`;
+      document.getElementById("calcTargetSub").textContent = `= ${rep.d.toFixed(2)} × (${rep.L} + ${rep.R}) + ${rep.SS} = ${rep.targetStock.toFixed(2)} units`;
+
+      document.getElementById("calcOrderResult").textContent = `${rep.recommendedOrder} units`;
+      document.getElementById("calcOrderCost").textContent = `Est. Cost: ${formatMYR(rep.estimatedPurchaseCost)}`;
+
+      const decisionCard = document.getElementById("orderDecisionCard");
+      const badge = document.getElementById("orderTriggerBadge");
+
+      if (rep.triggerReorder) {
+        decisionCard.className = "p-4 rounded-xl border-2 border-amber-300 bg-amber-50/80";
+        badge.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 text-amber-950";
+        badge.textContent = "IP ≤ ROP (Reorder Triggered)";
+        document.getElementById("calcOrderResult").className = "text-2xl font-extrabold font-mono text-amber-950";
+        document.getElementById("calcOrderCost").className = "text-sm font-bold font-mono text-amber-900";
+        document.getElementById("calcOrderSub").className = "mt-1.5 text-xs font-mono text-amber-900";
+
+        const moqAppliedNote = rep.recommendedOrder > rep.rawOrderNeed
+          ? ` (MOQ ${rep.moq} enforced over raw ${rep.rawOrderNeed})`
+          : ` (Meets MOQ ${rep.moq})`;
+        document.getElementById("calcOrderSub").textContent =
+          `Raw Need: ceil(${rep.targetStock.toFixed(2)} − ${rep.ip}) = ${rep.rawOrderNeed} units${moqAppliedNote}`;
+      } else {
+        decisionCard.className = "p-4 rounded-xl border-2 border-emerald-300 bg-emerald-50/70";
+        badge.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-200 text-emerald-900";
+        badge.textContent = "IP > ROP (Sufficient Stock)";
+        document.getElementById("calcOrderResult").className = "text-2xl font-extrabold font-mono text-emerald-950";
+        document.getElementById("calcOrderCost").className = "text-sm font-bold font-mono text-emerald-800";
+        document.getElementById("calcOrderSub").className = "mt-1.5 text-xs font-mono text-emerald-900";
+        document.getElementById("calcOrderSub").textContent =
+          `IP (${rep.ip}) > ROP (${rep.rop.toFixed(2)}) → No new purchase order required.`;
+      }
+
+      // Capacity Check
+      const capWarn = document.getElementById("capacityWarningCard");
+      const capOk = document.getElementById("capacityOkCard");
+      const utilPct = ((rep.projectedPeakStock / rep.capacity) * 100).toFixed(1);
+
+      if (rep.exceedsCapacity) {
+        capWarn.classList.remove("hidden");
+        capOk.classList.add("hidden");
+        document.getElementById("capacityWarningText").innerHTML = `
+          Projected peak inventory (<strong>${rep.currentStock}</strong> on-hand + <strong>${rep.onOrder}</strong> on-order + <strong>${rep.recommendedOrder}</strong> new order =
+          <strong>${rep.projectedPeakStock} units</strong>) exceeds Shah Alam bin capacity of <strong>${rep.capacity} units</strong> (${utilPct}%).
+          <br><strong>Manager Action:</strong> Split delivery into staggered weekly drops, negotiate a lower MOQ with ${sup["Supplier Name"]}, or allocate temporary overflow pallet racking.
+        `;
+      } else {
+        capWarn.classList.add("hidden");
+        capOk.classList.remove("hidden");
+        document.getElementById("capacityUtilText").textContent =
+          `${rep.projectedPeakStock} / ${rep.capacity} units (${utilPct}%)`;
+      }
+
+      // Pipeline Stock & Stockout Risk Note
+      const netOnHandAfterBackorders = rep.currentStock - rep.backorders;
+      const weeksOfCoverOnHand = rep.d > 0 ? (netOnHandAfterBackorders / rep.d).toFixed(2) : "∞";
+      document.getElementById("pipelineRiskNote").innerHTML = `
+        A reorder alert (<strong>IP &le; ROP</strong>) signals a <em>planning trigger</em> to initiate replenishment ahead of lead time, not an immediate physical stockout.
+        Currently, net available on-hand stock is <strong>${netOnHandAfterBackorders} units</strong> (~${weeksOfCoverOnHand} weeks of demand cover),
+        supplemented by <strong>${rep.onOrder} units on-order</strong> in transit. If existing on-order stock arrives within the next week, immediate stockout risk is mitigated;
+        however, if pipeline delivery is delayed beyond ${weeksOfCoverOnHand} weeks, physical shortages will occur.
+      `;
+    }
+
+    function renderSupplierModule() {
+      const scored = computeSupplierScores(state.selectedProductId);
+      const activeSupId = state.selectedSuppliers[state.selectedProductId];
+      const tbody = document.getElementById("supplierComparisonBody");
+
+      tbody.innerHTML = scored.map((s, idx) => {
+        const isSelected = s["Supplier ID"] === activeSupId;
+        const isTopRank = idx === 0;
+        return `
+          <tr class="${isSelected ? "bg-[#E7E9F0]/75" : ""}">
+            <td class="px-4 py-3">
+              <div class="font-bold text-[#051747] flex items-center gap-1.5">
+                <span>${s["Supplier ID"]} — ${s["Supplier Name"]}</span>
+                ${isTopRank ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Top Score</span>' : ""}
+              </div>
+            </td>
+            <td class="px-4 py-3 text-right font-mono font-semibold text-[#051747]">MYR ${Number(s["Unit Cost (MYR)"]).toFixed(2)}</td>
+            <td class="px-4 py-3 text-right font-mono text-[#051747]/90">${s["Lead Time in Weeks"]} wk(s)</td>
+            <td class="px-4 py-3 text-right font-mono text-[#051747]/90">${Number(s["Reliability Percentage"]).toFixed(1)}%</td>
+            <td class="px-4 py-3 text-right font-mono text-[#051747]/90">${s["Minimum Order Quantity"]}</td>
+            <td class="px-4 py-3 text-right font-mono text-[11px] text-[#535F80]">
+              ${s.normCost.toFixed(0)} / ${s.normLead.toFixed(0)} / ${s.normRel.toFixed(0)}
+            </td>
+            <td class="px-4 py-3 text-right font-mono font-extrabold text-[#081F62]">${s.totalScore.toFixed(1)}</td>
+            <td class="px-4 py-3 text-center">
+              <button type="button" onclick="selectSupplierForCurrentProduct('${s["Supplier ID"]}')"
+                class="px-3 py-1 rounded-lg text-xs font-bold transition ${isSelected
+                  ? "bg-[#081F62] text-white cursor-default"
+                  : "bg-[#FEFEFE] border border-[#535F80]/40 text-[#051747]/90 hover:bg-[#E7E9F0]/60"}">
+                ${isSelected ? "Selected" : "Switch"}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const tradeoffBox = document.getElementById("supplierTradeoffBox");
+      if (scored.length > 1) {
+        const cheapest = [...scored].sort((a, b) => a["Unit Cost (MYR)"] - b["Unit Cost (MYR)"])[0];
+        const fastest = [...scored].sort((a, b) => a["Lead Time in Weeks"] - b["Lead Time in Weeks"])[0];
+        const costDiff = (Number(fastest["Unit Cost (MYR)"]) - Number(cheapest["Unit Cost (MYR)"])).toFixed(2);
+        const leadDiff = Number(cheapest["Lead Time in Weeks"]) - Number(fastest["Lead Time in Weeks"]);
+
+        tradeoffBox.innerHTML = `
+          <p class="font-bold text-[#081F62]">Cost vs. Service Trade-Off Analysis (${state.selectedProductId})</p>
+          <p class="mt-1 leading-relaxed">
+            <strong>${cheapest["Supplier Name"]} (${cheapest["Supplier ID"]})</strong> offers the lowest unit cost at <strong>MYR ${Number(cheapest["Unit Cost (MYR)"]).toFixed(2)}</strong>
+            (saving MYR ${costDiff}/unit vs. ${fastest["Supplier ID"]}), but requires a <strong>${cheapest["Minimum Order Quantity"]}-unit MOQ</strong>,
+            <strong>${leadDiff} extra week(s)</strong> of lead time, and lower reliability (${cheapest["Reliability Percentage"]}% vs. ${fastest["Reliability Percentage"]}%).
+            Switching to <strong>${fastest["Supplier ID"]}</strong> reduces pipeline exposure during volatile demand spikes.
+          </p>
+        `;
+      } else {
+        tradeoffBox.innerHTML = `
+          <p class="font-bold text-[#081F62]">Single-Source Supplier Risk Note (${state.selectedProductId})</p>
+          <p class="mt-1 leading-relaxed">
+            Currently, <strong>${scored[0]["Supplier Name"]} (${scored[0]["Supplier ID"]})</strong> is the sole qualified supplier for ${state.selectedProductId}
+            (Lead Time: ${scored[0]["Lead Time in Weeks"]} wk(s), Reliability: ${scored[0]["Reliability Percentage"]}%). TechLink should qualify a secondary backup vendor to mitigate single-source disruption risk.
+          </p>
+        `;
+      }
+    }
+
+    function renderScenarioModule() {
+      const demandMult = 1 + (state.demandDeltaPct / 100);
+      const leadDelta = state.leadDeltaWeeks;
+
+      document.getElementById("scenarioDemandSlider").value = state.demandDeltaPct;
+      document.getElementById("scenarioLeadSlider").value = state.leadDeltaWeeks;
+      document.getElementById("scenarioDemandLabel").textContent = `${state.demandDeltaPct >= 0 ? "+" : ""}${state.demandDeltaPct}%`;
+      document.getElementById("scenarioLeadLabel").textContent = `+${state.leadDeltaWeeks} Week${state.leadDeltaWeeks === 1 ? "" : "s"}`;
+
+      // Update preset button active styles
+      document.querySelectorAll(".scenario-btn").forEach(btn => {
+        const mode = btn.getAttribute("data-scenario");
+        if (mode === state.scenarioMode) {
+          btn.className = "scenario-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-[#051747] text-[#FEFEFE] border-[#051747]";
+        } else {
+          btn.className = "scenario-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition bg-[#FEFEFE] text-[#051747]/90 border-[#535F80]/40 hover:bg-[#E7E9F0]/60";
+        }
+      });
+
+      const tbody = document.getElementById("scenarioTableBody");
+      const tfoot = document.getElementById("scenarioTableFoot");
+
+      let baseTotalOrder = 0;
+      let scenTotalOrder = 0;
+      let baseTotalCost = 0;
+      let scenTotalCost = 0;
+
+      const chartLabels = [];
+      const chartBaseCosts = [];
+      const chartScenCosts = [];
+
+      let rowsHtml = "";
+      let activeProductComparison = null;
+
+      state.inventoryData.forEach(inv => {
+        const pid = inv["Product ID"];
+        const info = getProductInfo(pid);
+        const supId = state.selectedSuppliers[pid];
+        const sup = state.supplierData.find(s => s["Product ID"] === pid && s["Supplier ID"] === supId)
+          || state.supplierData.find(s => s["Product ID"] === pid);
+
+        const fc = computeForecastsForProduct(pid, state.alpha, state.forecastMethod);
+        const baseRep = computeReplenishment(inv, sup, fc.selectedDemand, 1, 0);
+        const scenRep = computeReplenishment(inv, sup, fc.selectedDemand, demandMult, leadDelta);
+
+        if (pid === state.selectedProductId) {
+          activeProductComparison = { pid, info, sup, baseRep, scenRep };
+        }
+
+        baseTotalOrder += baseRep.recommendedOrder;
+        scenTotalOrder += scenRep.recommendedOrder;
+        baseTotalCost += baseRep.estimatedPurchaseCost;
+        scenTotalCost += scenRep.estimatedPurchaseCost;
+
+        chartLabels.push(pid);
+        chartBaseCosts.push(baseRep.estimatedPurchaseCost);
+        chartScenCosts.push(scenRep.estimatedPurchaseCost);
+
+        const costDelta = scenRep.estimatedPurchaseCost - baseRep.estimatedPurchaseCost;
+        const isCurrentSku = pid === state.selectedProductId;
+
+        let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">OK</span>`;
+        if (scenRep.exceedsCapacity) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Cap Overflow!</span>`;
+        } else if (scenRep.triggerReorder) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Order Needed</span>`;
+        }
+
+        rowsHtml += `
+          <tr class="${isCurrentSku ? "bg-[#E7E9F0]/60" : ""}">
+            <td class="px-3 py-2.5">
+              <div class="font-bold text-[#051747]">${pid}</div>
+              <div class="text-[11px] text-[#535F80] truncate max-w-[160px]">${info.name}</div>
+            </td>
+            <td class="px-3 py-2.5">
+              <div class="font-semibold text-[#051747]">${sup["Supplier ID"]}</div>
+              <div class="text-[10px] text-[#535F80]">MYR ${Number(sup["Unit Cost (MYR)"]).toFixed(2)}</div>
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono">
+              ${baseRep.d.toFixed(1)} &rarr; <strong class="text-[#051747]">${scenRep.d.toFixed(1)}</strong>
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono">
+              ${baseRep.L}w &rarr; <strong class="text-[#051747]">${scenRep.L}w</strong>
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono">
+              ${baseRep.rop.toFixed(0)} &rarr; <strong class="text-[#051747]">${scenRep.rop.toFixed(0)}</strong>
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono">
+              ${baseRep.recommendedOrder} &rarr; <strong class="${scenRep.recommendedOrder > baseRep.recommendedOrder ? "text-amber-700" : "text-[#051747]"}">${scenRep.recommendedOrder}</strong>
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono">
+              <div>${baseRep.estimatedPurchaseCost.toFixed(2)} &rarr; <strong>${scenRep.estimatedPurchaseCost.toFixed(2)}</strong></div>
+              <div class="text-[10px] ${costDelta > 0 ? "text-rose-600 font-semibold" : "text-[#535F80]/80"}">
+                (${costDelta >= 0 ? "+" : ""}${costDelta.toFixed(2)})
+              </div>
+            </td>
+            <td class="px-3 py-2.5 text-center">${statusBadge}</td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = rowsHtml;
+
+      const totalCostDelta = scenTotalCost - baseTotalCost;
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="5" class="px-3 py-2.5 text-right uppercase text-[11px] tracking-wider text-[#535F80]">
+            Total Warehouse Replenishment Commitment:
+          </td>
+          <td class="px-3 py-2.5 text-right font-mono">
+            ${baseTotalOrder} &rarr; ${scenTotalOrder} units
+          </td>
+          <td class="px-3 py-2.5 text-right font-mono">
+            MYR ${baseTotalCost.toFixed(2)} &rarr; MYR ${scenTotalCost.toFixed(2)}
+            <span class="block text-[10px] ${totalCostDelta > 0 ? "text-rose-700" : "text-emerald-700"}">
+              (${totalCostDelta >= 0 ? "+" : ""}${formatMYR(totalCostDelta)})
+            </span>
+          </td>
+          <td class="px-3 py-2.5 text-center text-[11px] text-[#535F80]">5 SKUs</td>
+        </tr>
+      `;
+
+      // Update Scenario Bar Chart
+      const ctx = document.getElementById("scenarioChart").getContext("2d");
+      if (scenarioChartInstance) {
+        scenarioChartInstance.destroy();
+      }
+      scenarioChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: chartLabels,
+          datasets: [
+            {
+              label: "Baseline Order Cost (MYR)",
+              data: chartBaseCosts,
+              backgroundColor: "#535F80",
+              borderRadius: 6
+            },
+            {
+              label: "Active Scenario Order Cost (MYR)",
+              data: chartScenCosts,
+              backgroundColor: "#081F62",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11, family: "Inter" } } }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#E7E9F0" }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Dynamic Recommendation Panel
+      const tag = document.getElementById("activeScenarioTag");
+      const recList = document.getElementById("scenarioRecommendationsList");
+
+      if (state.demandDeltaPct === 0 && state.leadDeltaWeeks === 0) {
+        tag.textContent = "Baseline Scenario";
+        tag.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-[#051747]";
+      } else if (state.demandDeltaPct === 30 && state.leadDeltaWeeks === 0) {
+        tag.textContent = "Scenario 1: +30% Demand Surge";
+        tag.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E7E9F0] text-[#081F62]";
+      } else if (state.demandDeltaPct === 0 && state.leadDeltaWeeks === 2) {
+        tag.textContent = "Scenario 2: +2 Wks Lead Time";
+        tag.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800";
+      } else {
+        tag.textContent = `Custom (${state.demandDeltaPct >= 0 ? "+" : ""}${state.demandDeltaPct}%, +${state.leadDeltaWeeks}w)`;
+        tag.className = "px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E7E9F0] text-[#081F62]";
+      }
+
+      if (activeProductComparison) {
+        const { pid, info, sup, baseRep, scenRep } = activeProductComparison;
+        const deltaQty = scenRep.recommendedOrder - baseRep.recommendedOrder;
+        const deltaCost = scenRep.estimatedPurchaseCost - baseRep.estimatedPurchaseCost;
+
+        recList.innerHTML = `
+          <div class="p-2.5 rounded-lg bg-[#FEFEFE] border border-[#535F80]/20">
+            <span class="font-bold text-[#051747]">1. Selected SKU Action (${pid} — ${info.name}):</span>
+            Under current simulation settings, ROP shifts from <strong>${baseRep.rop.toFixed(1)}</strong> to <strong>${scenRep.rop.toFixed(1)} units</strong>.
+            Recommended order changes from <strong>${baseRep.recommendedOrder}</strong> to <strong>${scenRep.recommendedOrder} units</strong>
+            (${deltaQty >= 0 ? "+" : ""}${deltaQty} units; ${deltaCost >= 0 ? "+" : ""}${formatMYR(deltaCost)}).
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#FEFEFE] border border-[#535F80]/20">
+            <span class="font-bold text-[#051747]">2. Supplier &amp; Lead-Time Mitigation:</span>
+            ${sup["Lead Time in Weeks"] > 1
+              ? `Because ${sup["Supplier ID"]} has a ${sup["Lead Time in Weeks"]}-week base lead time, any +2 week disruption elevates pipeline exposure. Consider dual-sourcing with a local Klang Valley distributor (1-week lead time) during peak promotional windows.`
+              : `${sup["Supplier ID"]} provides a rapid 1-week local lead time, containing ROP inflation. Maintain a standing blanket purchase agreement to lock in unit pricing at MYR ${Number(sup["Unit Cost (MYR)"]).toFixed(2)}.`
+            }
+          </div>
+          <div class="p-2.5 rounded-lg bg-[#FEFEFE] border border-[#535F80]/20">
+            <span class="font-bold text-[#051747]">3. Working Capital &amp; Capacity Governance:</span>
+            Total warehouse replenishment expenditure across all 5 SKUs moves from <strong>${formatMYR(baseTotalCost)}</strong> to <strong>${formatMYR(scenTotalCost)}</strong>.
+            ${scenRep.exceedsCapacity
+              ? `<span class="text-rose-700 font-semibold">Warning: ${pid} breaches bin capacity (${scenRep.projectedPeakStock}/${scenRep.capacity} units)—schedule split deliveries immediately.</span>`
+              : `All projected order quantities for ${pid} fit within Shah Alam bin capacity (${scenRep.projectedPeakStock}/${scenRep.capacity} units).`
+            }
+          </div>
+        `;
+      }
+    }
+
+    function renderRawDataExplorer() {
+      const thead = document.getElementById("rawTableHead");
+      const tbody = document.getElementById("rawTableBody");
+
+      document.querySelectorAll(".data-tab-btn").forEach(btn => {
+        const tab = btn.getAttribute("data-tab");
+        if (tab === state.activeRawTab) {
+          btn.className = "data-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FEFEFE] text-[#051747] shadow-2xs transition";
+        } else {
+          btn.className = "data-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[#535F80] hover:text-[#051747] transition";
+        }
+      });
+
+      let dataset = [];
+      if (state.activeRawTab === "SALES") dataset = state.salesData;
+      else if (state.activeRawTab === "INVENTORY") dataset = state.inventoryData;
+      else dataset = state.supplierData;
+
+      if (!dataset || dataset.length === 0) return;
+
+      const cols = Object.keys(dataset[0]);
+      thead.innerHTML = `<tr>${cols.map(c => `<th class="px-3 py-2 text-left whitespace-nowrap">${c}</th>`).join("")}</tr>`;
+      tbody.innerHTML = dataset.map(row => {
+        return `<tr>${cols.map(c => `<td class="px-3 py-1.5 whitespace-nowrap text-[#051747]/90">${row[c]}</td>`).join("")}</tr>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderControls();
+      renderForecastModule();
+      renderReplenishmentModule();
+      renderSupplierModule();
+      renderScenarioModule();
+      renderRawDataExplorer();
+    }
+
+    /*************************************************************************
+     * 5. EVENT HANDLERS & INPUT VALIDATION
+     *************************************************************************/
+    function selectSupplierForCurrentProduct(supplierId) {
+      state.selectedSuppliers[state.selectedProductId] = supplierId;
+      renderAll();
+    }
+
+    function validateAndApplyInventoryInputs() {
+      const curr = Number(document.getElementById("inputCurrentStock").value);
+      const onOrd = Number(document.getElementById("inputOnOrder").value);
+      const back = Number(document.getElementById("inputBackorders").value);
+      const ss = Number(document.getElementById("inputSafetyStock").value);
+      const rev = Number(document.getElementById("inputReviewPeriod").value);
+      const cap = Number(document.getElementById("inputCapacity").value);
+
+      const errBox = document.getElementById("validationErrorBox");
+      const errText = document.getElementById("validationErrorText");
+
+      if ([curr, onOrd, back, ss, rev, cap].some(v => Number.isNaN(v))) {
+        state.validationError = "All inventory parameters must be valid numeric values.";
+      } else if (curr < 0 || onOrd < 0 || back < 0 || ss < 0) {
+        state.validationError = "Stock, On-order, Backorders, and Safety Stock cannot be negative (< 0).";
+      } else if (rev <= 0 || cap <= 0) {
+        state.validationError = "Review Period (R) and Storage Capacity must be strictly positive (> 0).";
+      } else {
+        state.validationError = null;
+      }
+
+      if (state.validationError) {
+        errBox.classList.remove("hidden");
+        errText.textContent = state.validationError;
+        return;
+      }
+
+      errBox.classList.add("hidden");
+      const inv = state.inventoryData.find(i => i["Product ID"] === state.selectedProductId);
+      if (inv) {
+        inv["Current Stock"] = Math.floor(curr);
+        inv["On-order Quantity"] = Math.floor(onOrd);
+        inv["Backorders"] = Math.floor(back);
+        inv["Safety Stock"] = Math.floor(ss);
+        inv["Review Period in Weeks"] = Math.floor(rev);
+        inv["Storage Capacity in Units"] = Math.floor(cap);
+      }
+      renderAll();
+    }
+
+    function bindEvents() {
+      document.getElementById("productSelect").addEventListener("change", (e) => {
+        state.selectedProductId = e.target.value;
+        state.validationError = null;
+        document.getElementById("validationErrorBox").classList.add("hidden");
+        renderAll();
+      });
+
+      document.getElementById("supplierSelect").addEventListener("change", (e) => {
+        state.selectedSuppliers[state.selectedProductId] = e.target.value;
+        renderAll();
+      });
+
+      // Alpha Slider & Numeric Input
+      document.getElementById("alphaSlider").addEventListener("input", (e) => {
+        state.alpha = Number(e.target.value);
+        renderAll();
+      });
+
+      document.getElementById("alphaInput").addEventListener("change", (e) => {
+        const val = Number(e.target.value);
+        const errBox = document.getElementById("validationErrorBox");
+        const errText = document.getElementById("validationErrorText");
+        if (Number.isNaN(val) || val <= 0 || val >= 1) {
+          errBox.classList.remove("hidden");
+          errText.textContent = "Smoothing constant α must satisfy 0 < α < 1 (e.g., 0.30).";
+          e.target.value = state.alpha.toFixed(2);
+          return;
+        }
+        errBox.classList.add("hidden");
+        state.alpha = val;
+        renderAll();
+      });
+
+      document.getElementById("forecastMethodSelect").addEventListener("change", (e) => {
+        state.forecastMethod = e.target.value;
+        renderAll();
+      });
+
+      // Editable Inventory Inputs
+      ["inputCurrentStock", "inputOnOrder", "inputBackorders", "inputSafetyStock", "inputReviewPeriod", "inputCapacity"].forEach(id => {
+        document.getElementById(id).addEventListener("input", validateAndApplyInventoryInputs);
+      });
+
+      // Restore current SKU defaults
+      document.getElementById("resetSkuBtn").addEventListener("click", () => {
+        const orig = DEFAULT_INVENTORY_DATA.find(i => i["Product ID"] === state.selectedProductId);
+        const target = state.inventoryData.find(i => i["Product ID"] === state.selectedProductId);
+        if (orig && target) {
+          Object.assign(target, structuredClone(orig));
+        }
+        state.validationError = null;
+        document.getElementById("validationErrorBox").classList.add("hidden");
+        renderAll();
+        showToast(`Restored baseline inventory parameters for ${state.selectedProductId}.`, "info");
+      });
+
+      // Quick Test Case Triggers
+      document.getElementById("testBoundaryMoqBtn").addEventListener("click", () => {
+        // Set P001 with S004 (MOQ 400) and high stock so Current + On-order + MOQ breaches 800 capacity
+        state.selectedProductId = "P001";
+        state.selectedSuppliers["P001"] = "S004";
+        const inv = state.inventoryData.find(i => i["Product ID"] === "P001");
+        inv["Current Stock"] = 350;
+        inv["On-order Quantity"] = 100;
+        inv["Backorders"] = 0;
+        inv["Safety Stock"] = 90;
+        inv["Storage Capacity in Units"] = 800;
+        state.validationError = null;
+        document.getElementById("validationErrorBox").classList.add("hidden");
+        renderAll();
+        showToast("Boundary Test Loaded: P001 switched to S004 (MOQ 400) with IP=450 <= ROP=552.5 → Triggers 400-unit MOQ and 850/800 Capacity Overflow Alert.", "info");
+      });
+
+      document.getElementById("testInvalidInputBtn").addEventListener("click", () => {
+        document.getElementById("inputCurrentStock").value = -50;
+        validateAndApplyInventoryInputs();
+        showToast("Invalid Input Test Triggered: Entered -50 for Current Stock to verify validation guardrail.", "error");
+      });
+
+      // MCDA Weights
+      ["weightCost", "weightLead", "weightRel"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => {
+          state.weights.cost = Math.max(0, Number(document.getElementById("weightCost").value) || 0);
+          state.weights.lead = Math.max(0, Number(document.getElementById("weightLead").value) || 0);
+          state.weights.rel = Math.max(0, Number(document.getElementById("weightRel").value) || 0);
+          const sum = state.weights.cost + state.weights.lead + state.weights.rel;
+          const badge = document.getElementById("weightSumBadge");
+          badge.textContent = `Sum: ${sum}%`;
+          badge.className = sum === 100
+            ? "font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded"
+            : "font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded";
+          renderSupplierModule();
+        });
+      });
+
+      // Scenario Preset Buttons
+      document.querySelectorAll(".scenario-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-scenario");
+          state.scenarioMode = mode;
+          if (mode === "BASELINE") {
+            state.demandDeltaPct = 0;
+            state.leadDeltaWeeks = 0;
+          } else if (mode === "DEMAND_SURGE") {
+            state.demandDeltaPct = 30;
+            state.leadDeltaWeeks = 0;
+          } else if (mode === "LEAD_TIME") {
+            state.demandDeltaPct = 0;
+            state.leadDeltaWeeks = 2;
+          }
+          renderScenarioModule();
+        });
+      });
+
+      // Scenario Sliders
+      document.getElementById("scenarioDemandSlider").addEventListener("input", (e) => {
+        state.demandDeltaPct = Number(e.target.value);
+        state.scenarioMode = (state.demandDeltaPct === 0 && state.leadDeltaWeeks === 0)
+          ? "BASELINE"
+          : (state.demandDeltaPct === 30 && state.leadDeltaWeeks === 0 ? "DEMAND_SURGE" : "CUSTOM");
+        renderScenarioModule();
+      });
+
+      document.getElementById("scenarioLeadSlider").addEventListener("input", (e) => {
+        state.leadDeltaWeeks = Number(e.target.value);
+        state.scenarioMode = (state.demandDeltaPct === 0 && state.leadDeltaWeeks === 0)
+          ? "BASELINE"
+          : (state.demandDeltaPct === 0 && state.leadDeltaWeeks === 2 ? "LEAD_TIME" : "CUSTOM");
+        renderScenarioModule();
+      });
+
+      // Raw Dataset Tabs
+      document.querySelectorAll(".data-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeRawTab = btn.getAttribute("data-tab");
+          renderRawDataExplorer();
+        });
+      });
+
+      // Reset All
+      document.getElementById("resetAllBtn").addEventListener("click", () => {
+        state.salesData = structuredClone(DEFAULT_SALES_DATA);
+        state.inventoryData = structuredClone(DEFAULT_INVENTORY_DATA);
+        state.supplierData = structuredClone(DEFAULT_SUPPLIER_DATA);
+        state.selectedProductId = "P001";
+        state.selectedSuppliers = {};
+        initDefaultSelectedSuppliers();
+        state.alpha = 0.30;
+        state.forecastMethod = "AUTO";
+        state.weights = { cost: 40, lead: 30, rel: 30 };
+        document.getElementById("weightCost").value = 40;
+        document.getElementById("weightLead").value = 30;
+        document.getElementById("weightRel").value = 30;
+        document.getElementById("weightSumBadge").textContent = "Sum: 100%";
+        state.scenarioMode = "BASELINE";
+        state.demandDeltaPct = 0;
+        state.leadDeltaWeeks = 0;
+        state.validationError = null;
+        document.getElementById("validationErrorBox").classList.add("hidden");
+        renderAll();
+        showToast("All simulation datasets, parameters, and scenarios reset to baseline defaults.", "success");
+      });
+
+      // Excel Upload via SheetJS
+      document.getElementById("excelUploadInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            if (workbook.Sheets["Sales_Data"] && workbook.Sheets["Inventory_Data"] && workbook.Sheets["Supplier_Data"]) {
+              state.salesData = XLSX.utils.sheet_to_json(workbook.Sheets["Sales_Data"]);
+              state.inventoryData = XLSX.utils.sheet_to_json(workbook.Sheets["Inventory_Data"]);
+              state.supplierData = XLSX.utils.sheet_to_json(workbook.Sheets["Supplier_Data"]);
+              state.selectedSuppliers = {};
+              initDefaultSelectedSuppliers();
+              state.selectedProductId = state.inventoryData[0]["Product ID"];
+              renderAll();
+              showToast(`Successfully loaded "${file.name}" (${state.salesData.length} sales rows, ${state.inventoryData.length} SKUs).`, "success");
+            } else {
+              showToast("Excel file must contain sheets named 'Sales_Data', 'Inventory_Data', and 'Supplier_Data'.", "error");
+            }
+          } catch (err) {
+            showToast("Failed to parse Excel file: " + err.message, "error");
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      // Export Simulation Results to Excel
+      document.getElementById("exportResultsBtn").addEventListener("click", () => {
+        const demandMult = 1 + (state.demandDeltaPct / 100);
+        const leadDelta = state.leadDeltaWeeks;
+
+        const summaryRows = state.inventoryData.map(inv => {
+          const pid = inv["Product ID"];
+          const info = getProductInfo(pid);
+          const supId = state.selectedSuppliers[pid];
+          const sup = state.supplierData.find(s => s["Product ID"] === pid && s["Supplier ID"] === supId)
+            || state.supplierData.find(s => s["Product ID"] === pid);
+          const fc = computeForecastsForProduct(pid, state.alpha, state.forecastMethod);
+          const baseRep = computeReplenishment(inv, sup, fc.selectedDemand, 1, 0);
+          const scenRep = computeReplenishment(inv, sup, fc.selectedDemand, demandMult, leadDelta);
+
+          return {
+            "Product ID": pid,
+            "Product Name": info.name,
+            "Selected Supplier": `${sup["Supplier ID"]} - ${sup["Supplier Name"]}`,
+            "Unit Cost (MYR)": sup["Unit Cost (MYR)"],
+            "Forecast Method": fc.activeMethod,
+            "SMA MAE (Wk 9-12)": Number(fc.smaMae.toFixed(2)),
+            "SES MAE (Wk 9-12)": Number(fc.sesMae.toFixed(2)),
+            "Baseline Demand (d)": Number(baseRep.d.toFixed(2)),
+            "Scenario Demand (d)": Number(scenRep.d.toFixed(2)),
+            "Inventory Position (IP)": baseRep.ip,
+            "Baseline ROP": Number(baseRep.rop.toFixed(2)),
+            "Scenario ROP": Number(scenRep.rop.toFixed(2)),
+            "Baseline Order Qty": baseRep.recommendedOrder,
+            "Scenario Order Qty": scenRep.recommendedOrder,
+            "Baseline Cost (MYR)": Number(baseRep.estimatedPurchaseCost.toFixed(2)),
+            "Scenario Cost (MYR)": Number(scenRep.estimatedPurchaseCost.toFixed(2)),
+            "Capacity Flag": scenRep.exceedsCapacity ? "OVERFLOW" : "OK"
+          };
+        });
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Simulation_Results");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.salesData), "Sales_Data");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.inventoryData), "Inventory_Data");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.supplierData), "Supplier_Data");
+        XLSX.writeFile(wb, "TechLink_Simulation_Output_UCCT2153.xlsx");
+        showToast("Exported simulation output workbook (TechLink_Simulation_Output_UCCT2153.xlsx).", "success");
+      });
+    }
+
+    // Boot Application
+    window.addEventListener("DOMContentLoaded", () => {
+      initDefaultSelectedSuppliers();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
